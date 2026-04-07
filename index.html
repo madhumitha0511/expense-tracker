@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paisa Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --cream:#fdf8f0;--warm:#f5ede0;--sand:#e8d5b7;--brown:#8b6b4a;--deep:#3d2b1f;
+    --green:#2d7a4f;--red:#c0392b;--gold:#d4a017;--ink:#1a0f07;
+    --card:#ffffff;--border:#e0cdb5;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--ink);min-height:100vh}
+  .header{background:var(--deep);color:var(--cream);padding:1.5rem 2rem;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--gold)}
+  .logo{font-family:'Playfair Display',serif;font-size:1.8rem;letter-spacing:0.02em}
+  .logo span{color:var(--gold)}
+  .nav{display:flex;gap:0.5rem}
+  .nav button{background:transparent;border:1px solid rgba(253,248,240,0.3);color:var(--cream);padding:0.4rem 1rem;border-radius:20px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.85rem;transition:all 0.2s}
+  .nav button.active,.nav button:hover{background:var(--gold);border-color:var(--gold);color:var(--deep)}
+  .container{max-width:1100px;margin:0 auto;padding:1.5rem}
+  .section{display:none}
+  .section.active{display:block}
+
+  /* Month/Year selectors */
+  .controls{display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap}
+  .controls select,.controls input[type=number]{background:var(--card);border:1px solid var(--border);padding:0.5rem 0.8rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.9rem;color:var(--ink)}
+  .btn{padding:0.5rem 1.2rem;border-radius:8px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.9rem;font-weight:500;transition:all 0.2s}
+  .btn-primary{background:var(--deep);color:var(--cream)}
+  .btn-primary:hover{background:var(--brown)}
+  .btn-gold{background:var(--gold);color:var(--deep)}
+  .btn-gold:hover{opacity:0.9}
+  .btn-danger{background:#ffeaea;color:var(--red);border:1px solid #f5c6c6}
+  .btn-sm{padding:0.3rem 0.7rem;font-size:0.8rem}
+
+  /* Summary Cards */
+  .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem}
+  .scard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;position:relative;overflow:hidden}
+  .scard::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--accent,var(--brown))}
+  .scard.green{--accent:var(--green)}
+  .scard.red{--accent:var(--red)}
+  .scard.gold{--accent:var(--gold)}
+  .scard-label{font-size:0.75rem;color:var(--brown);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem}
+  .scard-value{font-size:1.4rem;font-weight:500;font-family:'Playfair Display',serif}
+  .scard-value.green{color:var(--green)}
+  .scard-value.red{color:var(--red)}
+
+  /* Balance Box */
+  .balance-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin-bottom:1.5rem}
+  .balance-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--brown);margin-bottom:0.8rem;font-weight:400}
+  .balance-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.8rem}
+  .balance-item label{font-size:0.78rem;color:var(--brown);display:block;margin-bottom:0.3rem}
+  .balance-item input{width:100%;border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.7rem;font-size:0.95rem;font-family:'DM Sans',sans-serif;background:var(--warm)}
+  .balance-row{display:flex;gap:1rem;align-items:center;margin-bottom:0.5rem}
+  .balance-tag{font-size:0.8rem;font-weight:500;padding:0.2rem 0.6rem;border-radius:12px;white-space:nowrap}
+  .tag-start{background:#e8f5e9;color:#2e7d32}
+  .tag-end{background:#fff3e0;color:#e65100}
+
+  /* Entry Form */
+  .form-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin-bottom:1.5rem}
+  .form-title{font-family:'Playfair Display',serif;font-size:1.1rem;margin-bottom:1rem;color:var(--deep)}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.8rem;margin-bottom:0.8rem}
+  .form-group label{font-size:0.78rem;color:var(--brown);display:block;margin-bottom:0.3rem;text-transform:uppercase;letter-spacing:0.05em}
+  .form-group input,.form-group select,.form-group textarea{width:100%;border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.7rem;font-size:0.9rem;font-family:'DM Sans',sans-serif;background:var(--warm);color:var(--ink)}
+  .form-group textarea{resize:vertical;min-height:60px}
+
+  /* Table */
+  .table-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:1.5rem}
+  .table-header{background:var(--warm);padding:0.8rem 1.2rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
+  .table-header h3{font-family:'Playfair Display',serif;font-size:1rem;font-weight:400;color:var(--deep)}
+  table{width:100%;border-collapse:collapse}
+  th{background:var(--warm);padding:0.7rem 1rem;text-align:left;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--brown);font-weight:500;border-bottom:1px solid var(--border)}
+  td{padding:0.65rem 1rem;font-size:0.88rem;border-bottom:1px solid rgba(224,205,181,0.4);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--warm)}
+  .type-badge{padding:0.2rem 0.6rem;border-radius:12px;font-size:0.75rem;font-weight:500}
+  .type-income{background:#e8f5e9;color:#2e7d32}
+  .type-expense{background:#ffeaea;color:var(--red)}
+  .cat-badge{padding:0.15rem 0.5rem;border-radius:8px;font-size:0.75rem;background:var(--warm);color:var(--brown);border:1px solid var(--border)}
+
+  /* Day groups */
+  .day-group{margin-bottom:0.5rem}
+  .day-header{background:var(--sand);padding:0.5rem 1rem;font-size:0.8rem;font-weight:500;color:var(--deep);letter-spacing:0.05em;display:flex;justify-content:space-between}
+
+  /* Chart */
+  .chart-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin-bottom:1.5rem}
+  .chart-title{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--deep);margin-bottom:1rem}
+  .chart-wrap{position:relative;height:280px}
+
+  /* Yearly */
+  .year-month-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem;margin-bottom:1.5rem}
+  .month-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;cursor:pointer;transition:all 0.2s}
+  .month-card:hover{border-color:var(--brown);box-shadow:0 2px 8px rgba(61,43,31,0.1)}
+  .month-card-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--deep);margin-bottom:0.6rem}
+  .month-mini-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem}
+  .month-mini-stat{text-align:center}
+  .month-mini-label{font-size:0.7rem;color:var(--brown);display:block}
+  .month-mini-val{font-size:0.95rem;font-weight:500}
+
+  /* Scrollable table */
+  .table-scroll{overflow-x:auto}
+
+  /* Responsive */
+  @media(max-width:600px){
+    .header{flex-direction:column;gap:0.8rem}
+    .summary-grid{grid-template-columns:1fr 1fr}
+    .form-grid{grid-template-columns:1fr}
+  }
+
+  .empty-state{text-align:center;padding:2.5rem;color:var(--brown);font-size:0.9rem}
+  .rupee{font-size:0.85em}
+
+  .tab-pills{display:flex;gap:0.5rem;margin-bottom:1rem}
+  .tab-pill{padding:0.35rem 1rem;border-radius:20px;border:1px solid var(--border);cursor:pointer;font-size:0.85rem;background:var(--warm);color:var(--brown);transition:all 0.2s}
+  .tab-pill.active{background:var(--deep);color:var(--cream);border-color:var(--deep)}
+
+  .net-positive{color:var(--green)}
+  .net-negative{color:var(--red)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Paisa <span>Tracker</span></div>
+  <nav class="nav">
+    <button class="active" onclick="showSection('monthly')">Monthly</button>
+    <button onclick="showSection('yearly')">Yearly</button>
+    <button onclick="showSection('charts')">Charts</button>
+  </nav>
+</div>
+
+<div class="container">
+
+<!-- ===== MONTHLY SECTION ===== -->
+<div class="section active" id="section-monthly">
+
+  <div class="controls">
+    <select id="monthSel" onchange="loadMonth()">
+      <option value="0">January</option><option value="1">February</option>
+      <option value="2">March</option><option value="3">April</option>
+      <option value="4">May</option><option value="5">June</option>
+      <option value="6">July</option><option value="7">August</option>
+      <option value="8">September</option><option value="9">October</option>
+      <option value="10">November</option><option value="11">December</option>
+    </select>
+    <input type="number" id="yearSel" value="2025" min="2020" max="2035" onchange="loadMonth()" style="width:80px">
+    <button class="btn btn-gold" onclick="exportCSV()">Export CSV</button>
+  </div>
+
+  <!-- Balance Boxes -->
+  <div class="balance-box">
+    <div class="balance-title">Month Opening &amp; Closing Balances</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div>
+        <div class="balance-row"><span class="balance-tag tag-start">Opening (Start of Month)</span></div>
+        <div class="balance-grid">
+          <div class="balance-item">
+            <label>Bank / Account (₹)</label>
+            <input type="number" id="openBank" placeholder="0" oninput="saveBalances()">
+          </div>
+          <div class="balance-item">
+            <label>Cash in Hand (₹)</label>
+            <input type="number" id="openCash" placeholder="0" oninput="saveBalances()">
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="balance-row"><span class="balance-tag tag-end">Closing (End of Month)</span></div>
+        <div class="balance-grid">
+          <div class="balance-item">
+            <label>Bank / Account (₹)</label>
+            <input type="number" id="closeBank" placeholder="0" oninput="saveBalances()">
+          </div>
+          <div class="balance-item">
+            <label>Cash in Hand (₹)</label>
+            <input type="number" id="closeCash" placeholder="0" oninput="saveBalances()">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-grid" id="summaryCards">
+    <div class="scard green"><div class="scard-label">Total Income</div><div class="scard-value green" id="sumIncome">₹0</div></div>
+    <div class="scard red"><div class="scard-label">Total Expense</div><div class="scard-value red" id="sumExpense">₹0</div></div>
+    <div class="scard gold"><div class="scard-label">Net Savings</div><div class="scard-value" id="sumNet">₹0</div></div>
+    <div class="scard"><div class="scard-label">Entries</div><div class="scard-value" id="sumCount">0</div></div>
+    <div class="scard green"><div class="scard-label">Bank (Start→End)</div><div class="scard-value" id="sumBank">₹0 → ₹0</div></div>
+    <div class="scard"><div class="scard-label">Cash (Start→End)</div><div class="scard-value" id="sumCash">₹0 → ₹0</div></div>
+  </div>
+
+  <!-- Entry Form -->
+  <div class="form-card">
+    <div class="form-title">Add Entry</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="entryDate">
+      </div>
+      <div class="form-group">
+        <label>Type</label>
+        <select id="entryType">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="entryCat">
+          <option value="Food">Food</option>
+          <option value="Transport">Transport</option>
+          <option value="Books">Books / Study</option>
+          <option value="Entertainment">Entertainment</option>
+          <option value="Clothes">Clothes</option>
+          <option value="Health">Health</option>
+          <option value="Recharge">Recharge / Net</option>
+          <option value="Outing">Outing</option>
+          <option value="Pocket Money">Pocket Money</option>
+          <option value="Part-time">Part-time / Freelance</option>
+          <option value="Gift">Gift</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amount (₹)</label>
+        <input type="number" id="entryAmt" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label>Paid via</label>
+        <select id="entryMode">
+          <option value="Cash">Cash</option>
+          <option value="UPI">UPI</option>
+          <option value="Card">Card</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Note</label>
+        <input type="text" id="entryNote" placeholder="Optional note">
+      </div>
+    </div>
+    <div style="display:flex;gap:0.5rem;align-items:center">
+      <button class="btn btn-primary" onclick="addEntry()">Add Entry</button>
+      <span id="formMsg" style="font-size:0.85rem;color:var(--green)"></span>
+    </div>
+  </div>
+
+  <!-- Day-wise Table -->
+  <div class="table-wrap">
+    <div class="table-header">
+      <h3 id="tableTitle">Entries</h3>
+      <div class="tab-pills">
+        <div class="tab-pill active" onclick="setFilter('all',this)">All</div>
+        <div class="tab-pill" onclick="setFilter('income',this)">Income</div>
+        <div class="tab-pill" onclick="setFilter('expense',this)">Expense</div>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <div id="entriesContainer"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== YEARLY SECTION ===== -->
+<div class="section" id="section-yearly">
+  <div class="controls">
+    <input type="number" id="yearlyYear" value="2025" min="2020" max="2035" onchange="loadYearly()" style="width:80px">
+    <button class="btn btn-primary" onclick="loadYearly()">Load Year</button>
+  </div>
+
+  <div class="summary-grid">
+    <div class="scard green"><div class="scard-label">Year Income</div><div class="scard-value green" id="yrIncome">₹0</div></div>
+    <div class="scard red"><div class="scard-label">Year Expense</div><div class="scard-value red" id="yrExpense">₹0</div></div>
+    <div class="scard gold"><div class="scard-label">Year Savings</div><div class="scard-value" id="yrNet">₹0</div></div>
+    <div class="scard"><div class="scard-label">Avg Monthly Save</div><div class="scard-value" id="yrAvg">₹0</div></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Monthly Income vs Expense</div>
+    <div class="chart-wrap" style="height:300px"><canvas id="yearChart"></canvas></div>
+  </div>
+
+  <div class="year-month-grid" id="yearMonthGrid"></div>
+</div>
+
+<!-- ===== CHARTS SECTION ===== -->
+<div class="section" id="section-charts">
+  <div class="controls">
+    <select id="chartMonth">
+      <option value="0">January</option><option value="1">February</option>
+      <option value="2">March</option><option value="3">April</option>
+      <option value="4">May</option><option value="5">June</option>
+      <option value="6">July</option><option value="7">August</option>
+      <option value="8">September</option><option value="9">October</option>
+      <option value="10">November</option><option value="11">December</option>
+    </select>
+    <input type="number" id="chartYear" value="2025" min="2020" max="2035" style="width:80px">
+    <button class="btn btn-primary" onclick="loadCharts()">Load</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+    <div class="chart-card" style="margin-bottom:0">
+      <div class="chart-title">Expense by Category</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="catChart"></canvas></div>
+    </div>
+    <div class="chart-card" style="margin-bottom:0">
+      <div class="chart-title">Payment Mode Split</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="modeChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Daily Spending This Month</div>
+    <div class="chart-wrap" style="height:240px"><canvas id="dailyChart"></canvas></div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CATS = ['Food','Transport','Books','Entertainment','Clothes','Health','Recharge','Outing','Pocket Money','Part-time','Gift','Other'];
+let currentFilter = 'all';
+let yearChartInst, catChartInst, modeChartInst, dailyChartInst;
+
+function key(m,y){return `pt_entries_${y}_${m}`}
+function balKey(m,y){return `pt_bal_${y}_${m}`}
+
+function getData(m,y){
+  try{return JSON.parse(localStorage.getItem(key(m,y)))||[]}catch{return []}
+}
+function saveData(m,y,arr){
+  localStorage.setItem(key(m,y),JSON.stringify(arr));
+}
+function getBal(m,y){
+  try{return JSON.parse(localStorage.getItem(balKey(m,y)))||{ob:0,oc:0,cb:0,cc:0}}catch{return {ob:0,oc:0,cb:0,cc:0}}
+}
+function saveBal(m,y,obj){
+  localStorage.setItem(balKey(m,y),JSON.stringify(obj));
+}
+
+function fmt(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
+
+function showSection(s){
+  document.querySelectorAll('.section').forEach(el=>el.classList.remove('active'));
+  document.getElementById('section-'+s).classList.add('active');
+  document.querySelectorAll('.nav button').forEach((b,i)=>{
+    b.classList.toggle('active',['monthly','yearly','charts'][i]===s);
+  });
+  if(s==='yearly') loadYearly();
+  if(s==='charts') loadCharts();
+}
+
+function getMS(){
+  return {m:parseInt(document.getElementById('monthSel').value), y:parseInt(document.getElementById('yearSel').value)};
+}
+
+function saveBalances(){
+  const {m,y}=getMS();
+  saveBal(m,y,{
+    ob:+document.getElementById('openBank').value||0,
+    oc:+document.getElementById('openCash').value||0,
+    cb:+document.getElementById('closeBank').value||0,
+    cc:+document.getElementById('closeCash').value||0
+  });
+  updateSummary();
+}
+
+function loadMonth(){
+  const {m,y}=getMS();
+  const bal=getBal(m,y);
+  document.getElementById('openBank').value=bal.ob||'';
+  document.getElementById('openCash').value=bal.oc||'';
+  document.getElementById('closeBank').value=bal.cb||'';
+  document.getElementById('closeCash').value=bal.cc||'';
+  document.getElementById('tableTitle').textContent=MONTHS[m]+' '+y+' — Entries';
+
+  const today=new Date();
+  const dateStr=(today.getMonth()===m&&today.getFullYear()===y)
+    ?today.toISOString().slice(0,10)
+    :new Date(y,m,1).toISOString().slice(0,10);
+  document.getElementById('entryDate').value=dateStr;
+
+  renderEntries();
+  updateSummary();
+}
+
+function updateSummary(){
+  const {m,y}=getMS();
+  const data=getData(m,y);
+  const bal=getBal(m,y);
+  let inc=0,exp=0;
+  data.forEach(e=>{if(e.type==='income')inc+=e.amount;else exp+=e.amount;});
+  const net=inc-exp;
+  document.getElementById('sumIncome').textContent=fmt(inc);
+  document.getElementById('sumExpense').textContent=fmt(exp);
+  const netEl=document.getElementById('sumNet');
+  netEl.textContent=fmt(net);
+  netEl.className='scard-value '+(net>=0?'green':'red');
+  document.getElementById('sumCount').textContent=data.length;
+  document.getElementById('sumBank').textContent=fmt(bal.ob)+' → '+fmt(bal.cb);
+  document.getElementById('sumCash').textContent=fmt(bal.oc)+' → '+fmt(bal.cc);
+}
+
+function setFilter(f,el){
+  currentFilter=f;
+  document.querySelectorAll('.tab-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderEntries();
+}
+
+function renderEntries(){
+  const {m,y}=getMS();
+  let data=getData(m,y);
+  if(currentFilter!=='all') data=data.filter(e=>e.type===currentFilter);
+  data.sort((a,b)=>a.date.localeCompare(b.date));
+
+  const cont=document.getElementById('entriesContainer');
+  if(data.length===0){
+    cont.innerHTML='<div class="empty-state">No entries yet for this month. Add your first entry above!</div>';
+    return;
+  }
+
+  const grouped={};
+  data.forEach(e=>{
+    if(!grouped[e.date]) grouped[e.date]=[];
+    grouped[e.date].push(e);
+  });
+
+  let html='<table><thead><tr><th>Type</th><th>Category</th><th>Amount</th><th>Mode</th><th>Note</th><th></th></tr></thead><tbody>';
+  Object.keys(grouped).sort().forEach(date=>{
+    const entries=grouped[date];
+    const dayTotal=entries.reduce((s,e)=>s+(e.type==='expense'?-e.amount:e.amount),0);
+    const d=new Date(date+'T00:00:00');
+    const dayLabel=d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+    html+=`<tr><td colspan="6" style="padding:0">
+      <div class="day-header"><span>${dayLabel}</span><span style="color:${dayTotal>=0?'#2d7a4f':'#c0392b'}">${dayTotal>=0?'+':''}${fmt(dayTotal)}</span></div>
+    </td></tr>`;
+    entries.forEach(e=>{
+      html+=`<tr>
+        <td><span class="type-badge type-${e.type}">${e.type==='income'?'Income':'Expense'}</span></td>
+        <td><span class="cat-badge">${e.category}</span></td>
+        <td style="font-weight:500;color:${e.type==='income'?'#2d7a4f':'#c0392b'}">${e.type==='income'?'+':'-'}${fmt(e.amount)}</td>
+        <td style="font-size:0.82rem;color:#8b6b4a">${e.mode}</td>
+        <td style="font-size:0.82rem;color:#555">${e.note||'—'}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteEntry('${e.id}')">✕</button></td>
+      </tr>`;
+    });
+  });
+  html+='</tbody></table>';
+  cont.innerHTML=html;
+}
+
+function addEntry(){
+  const {m,y}=getMS();
+  const date=document.getElementById('entryDate').value;
+  const type=document.getElementById('entryType').value;
+  const cat=document.getElementById('entryCat').value;
+  const amt=parseFloat(document.getElementById('entryAmt').value);
+  const mode=document.getElementById('entryMode').value;
+  const note=document.getElementById('entryNote').value.trim();
+
+  if(!date){showMsg('Pick a date');return}
+  if(!amt||amt<=0){showMsg('Enter valid amount');return}
+
+  const data=getData(m,y);
+  data.push({id:Date.now().toString(),date,type,category:cat,amount:amt,mode,note});
+  saveData(m,y,data);
+  document.getElementById('entryAmt').value='';
+  document.getElementById('entryNote').value='';
+  renderEntries();
+  updateSummary();
+  showMsg('Added!');
+}
+
+function deleteEntry(id){
+  const {m,y}=getMS();
+  const data=getData(m,y).filter(e=>e.id!==id);
+  saveData(m,y,data);
+  renderEntries();
+  updateSummary();
+}
+
+function showMsg(msg){
+  const el=document.getElementById('formMsg');
+  el.textContent=msg;
+  setTimeout(()=>el.textContent='',2000);
+}
+
+function loadYearly(){
+  const y=parseInt(document.getElementById('yearlyYear').value)||2025;
+  let totalInc=0,totalExp=0;
+  const monthlyData=[];
+
+  for(let m=0;m<12;m++){
+    const data=getData(m,y);
+    const bal=getBal(m,y);
+    let inc=0,exp=0;
+    data.forEach(e=>{if(e.type==='income')inc+=e.amount;else exp+=e.amount;});
+    monthlyData.push({m,inc,exp,net:inc-exp,bal,count:data.length});
+    totalInc+=inc; totalExp+=exp;
+  }
+
+  document.getElementById('yrIncome').textContent=fmt(totalInc);
+  document.getElementById('yrExpense').textContent=fmt(totalExp);
+  const netEl=document.getElementById('yrNet');
+  const net=totalInc-totalExp;
+  netEl.textContent=fmt(net);
+  netEl.className='scard-value '+(net>=0?'green':'red');
+  const activeMths=monthlyData.filter(x=>x.count>0).length||1;
+  document.getElementById('yrAvg').textContent=fmt(net/activeMths);
+
+  // Yearly bar chart
+  if(yearChartInst) yearChartInst.destroy();
+  yearChartInst=new Chart(document.getElementById('yearChart'),{
+    type:'bar',
+    data:{
+      labels:MONTHS.map(m=>m.slice(0,3)),
+      datasets:[
+        {label:'Income',data:monthlyData.map(d=>d.inc),backgroundColor:'#2d7a4f',borderRadius:4},
+        {label:'Expense',data:monthlyData.map(d=>d.exp),backgroundColor:'#c0392b',borderRadius:4},
+        {label:'Savings',data:monthlyData.map(d=>d.net),backgroundColor:'#d4a017',borderRadius:4,type:'line',borderColor:'#d4a017',pointBackgroundColor:'#d4a017',fill:false,tension:0.4}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>'₹'+Math.round(v).toLocaleString('en-IN')}}}
+    }
+  });
+
+  // Month cards grid
+  let html='';
+  monthlyData.forEach(({m,inc,exp,net,bal,count})=>{
+    html+=`<div class="month-card" onclick="goToMonth(${m},${y})">
+      <div class="month-card-title">${MONTHS[m]} ${y}</div>
+      <div class="month-mini-grid">
+        <div class="month-mini-stat"><span class="month-mini-label">Income</span><span class="month-mini-val net-positive">${fmt(inc)}</span></div>
+        <div class="month-mini-stat"><span class="month-mini-label">Expense</span><span class="month-mini-val net-negative">${fmt(exp)}</span></div>
+        <div class="month-mini-stat"><span class="month-mini-label">Net</span><span class="month-mini-val ${net>=0?'net-positive':'net-negative'}">${fmt(net)}</span></div>
+      </div>
+      <div style="margin-top:0.6rem;font-size:0.75rem;color:#8b6b4a;display:flex;gap:1rem">
+        <span>Bank: ${fmt(bal.ob)}→${fmt(bal.cb)}</span>
+        <span>Cash: ${fmt(bal.oc)}→${fmt(bal.cc)}</span>
+      </div>
+      <div style="margin-top:0.4rem;font-size:0.75rem;color:#8b6b4a">${count} entries</div>
+    </div>`;
+  });
+  document.getElementById('yearMonthGrid').innerHTML=html;
+}
+
+function goToMonth(m,y){
+  document.getElementById('monthSel').value=m;
+  document.getElementById('yearSel').value=y;
+  showSection('monthly');
+  loadMonth();
+}
+
+function loadCharts(){
+  const m=parseInt(document.getElementById('chartMonth').value);
+  const y=parseInt(document.getElementById('chartYear').value)||2025;
+  const data=getData(m,y);
+
+  const expenses=data.filter(e=>e.type==='expense');
+
+  // Category donut
+  const catTotals={};
+  expenses.forEach(e=>{catTotals[e.category]=(catTotals[e.category]||0)+e.amount;});
+  const catLabels=Object.keys(catTotals);
+  const catVals=catLabels.map(c=>catTotals[c]);
+  const catColors=['#2d7a4f','#c0392b','#d4a017','#8b6b4a','#3d5a80','#e07b54','#6b4c82','#2980b9','#27ae60','#e74c3c','#f39c12','#95a5a6'];
+
+  if(catChartInst) catChartInst.destroy();
+  catChartInst=new Chart(document.getElementById('catChart'),{
+    type:'doughnut',
+    data:{labels:catLabels,datasets:[{data:catVals,backgroundColor:catColors.slice(0,catLabels.length),borderWidth:2,borderColor:'#fdf8f0'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},padding:8}}}}
+  });
+
+  // Mode donut
+  const modeTotals={};
+  expenses.forEach(e=>{modeTotals[e.mode]=(modeTotals[e.mode]||0)+e.amount;});
+  const modeLabels=Object.keys(modeTotals);
+  const modeVals=modeLabels.map(c=>modeTotals[c]);
+
+  if(modeChartInst) modeChartInst.destroy();
+  modeChartInst=new Chart(document.getElementById('modeChart'),{
+    type:'doughnut',
+    data:{labels:modeLabels,datasets:[{data:modeVals,backgroundColor:['#2d7a4f','#3d5a80','#c0392b','#d4a017'],borderWidth:2,borderColor:'#fdf8f0'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},padding:8}}}}
+  });
+
+  // Daily bar
+  const daysInMonth=new Date(y,m+1,0).getDate();
+  const dailyExp=Array(daysInMonth).fill(0);
+  const dailyInc=Array(daysInMonth).fill(0);
+  data.forEach(e=>{
+    const d=parseInt(e.date.split('-')[2])-1;
+    if(e.type==='expense') dailyExp[d]+=e.amount;
+    else dailyInc[d]+=e.amount;
+  });
+  const dayLabels=Array.from({length:daysInMonth},(_,i)=>i+1);
+
+  if(dailyChartInst) dailyChartInst.destroy();
+  dailyChartInst=new Chart(document.getElementById('dailyChart'),{
+    type:'bar',
+    data:{
+      labels:dayLabels,
+      datasets:[
+        {label:'Expense',data:dailyExp,backgroundColor:'rgba(192,57,43,0.7)',borderRadius:3},
+        {label:'Income',data:dailyInc,backgroundColor:'rgba(45,122,79,0.7)',borderRadius:3}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{autoSkip:false,maxRotation:0,font:{size:10}}},y:{ticks:{callback:v=>'₹'+Math.round(v).toLocaleString('en-IN')}}}
+    }
+  });
+}
+
+function exportCSV(){
+  const {m,y}=getMS();
+  const data=getData(m,y);
+  let csv='Date,Type,Category,Amount,Mode,Note\n';
+  data.sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{
+    csv+=`${e.date},${e.type},${e.category},${e.amount},${e.mode},"${e.note||''}"\n`;
+  });
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`paisa_${MONTHS[m]}_${y}.csv`;
+  a.click();
+}
+
+// Init
+window.onload=function(){
+  const now=new Date();
+  document.getElementById('monthSel').value=now.getMonth();
+  document.getElementById('yearSel').value=now.getFullYear();
+  document.getElementById('yearlyYear').value=now.getFullYear();
+  document.getElementById('chartMonth').value=now.getMonth();
+  document.getElementById('chartYear').value=now.getFullYear();
+  loadMonth();
+};
+</script>
+</body>
+</html>
